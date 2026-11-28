@@ -97,3 +97,8 @@ body {
   @apply bg-gray-900;
 }
 
+/* 目次から飛んだとき、見出しが貼りつくヘッダー・目次バーの下に隠れないようにする */
+.prose h2[id],
+.prose h3[id] {
+  scroll-margin-top: 7.5rem;
+}
