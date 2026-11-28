@@ -103,13 +103,17 @@ Next.jsの`trailingSlash: true`に対して、Pagesは末尾スラッシュ付�
 
 なお、Cloudflareは`pages.dev`および`workers.dev`のサブドメインについて「無料ウェブサイト扱いで、ビジネス上重要でない個人・ホビー用途を想定」と位置づけている。商用利用を前提とするなら独自ドメインへの移行を検討する。
 
-### 3. Vercelの停止
+### 3. Vercel と GitHub Pages の停止（2026-11-29 決定）
 
-新環境が安定して動作することを確認してから実施する。
+配信先は Cloudflare Pages に一本化する。それまでは main へのマージで次の3か所に出ていた。
 
-1. Vercel側のプロジェクトでデプロイを停止、またはプロジェクトを削除
-2. 独自ドメインを使っていた場合はVercel側のドメイン設定を解除してからCloudflareへ向ける
-3. ローカルの`.vercel`ディレクトリを削除（`.gitignore`済みのためリポジトリには影響しない）
+| 配信先                                                | 仕組み                                                                                     | 止め方                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| Vercel（`mtgithubio.vercel.app`）                     | Vercel と GitHub の連携（リポジトリに設定ファイルはない）                                  | Vercel の画面でプロジェクトを削除する      |
+| GitHub Pages（`maitatomoya.github.io/mt.github.io/`） | リポジトリ設定の「Deploy from a branch（main）」。Next.js のビルド結果を出す仕組みではない | Settings → Pages → Source を「None」にする |
+| Cloudflare Pages（`mt-dev-io.pages.dev`）             | `.github/workflows/deploy-cloudflare.yml`                                                  | 残す（正式な配信先）                       |
+
+リポジトリ側では、README の配信先の記述と `.gitignore` の `.vercel` を消した。手元の `.vercel` ディレクトリは先に削除しておく（残したままだと `git status` に出る）。
 
 ## 自動デプロイの設定
 
