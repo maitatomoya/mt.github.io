@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { extractHeadings, numberHeadings } from '@/lib/toc'
+import { blockBar, estimateReadingMinutes, extractHeadings, numberHeadings } from '@/lib/toc'
 import { getAllPostSlugs, getPostData } from '@/lib/posts'
 
 describe('toc', () => {
@@ -37,5 +37,18 @@ describe('toc', () => {
         expect(post.contentHtml).toContain(`id="${id}"`)
       }
     }
+  })
+
+  it('進み具合を▓と░の文字列にする', () => {
+    expect(blockBar(0)).toEqual({ filled: '', empty: '░'.repeat(28), percent: 0 })
+    expect(blockBar(0.5, 10)).toEqual({ filled: '▓▓▓▓▓', empty: '░░░░░', percent: 50 })
+    expect(blockBar(1.5, 4)).toEqual({ filled: '▓▓▓▓', empty: '', percent: 100 })
+    expect(blockBar(Number.NaN, 4).percent).toBe(0)
+  })
+
+  it('読了時間はコードを除いた文字数から数え、最低1分', () => {
+    expect(estimateReadingMinutes('<p>短い</p>')).toBe(1)
+    const long = '<p>' + 'あ'.repeat(1200) + '</p><pre><code>' + 'x'.repeat(5000) + '</code></pre>'
+    expect(estimateReadingMinutes(long)).toBe(3)
   })
 })

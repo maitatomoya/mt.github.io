@@ -43,3 +43,23 @@ export function numberHeadings(headings: TocHeading[]) {
     return { ...h, number: String(Math.max(count, 1)).padStart(2, '0') }
   })
 }
+
+// 読了時間（分）。日本語は1分あたり約500文字で数える。コードやタグは文字数に含めない
+export function estimateReadingMinutes(html: string, charsPerMinute = 500): number {
+  const text = html
+    .replace(/<pre[\s\S]*?<\/pre>/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, '')
+  return Math.max(1, Math.ceil(text.length / charsPerMinute))
+}
+
+// 進み具合を ▓ と ░ の文字列で表す（claude.dev の記事ページと同じ見せ方）
+export function blockBar(progress: number, width = 28) {
+  const p = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0))
+  const filled = Math.round(p * width)
+  return {
+    filled: '▓'.repeat(filled),
+    empty: '░'.repeat(width - filled),
+    percent: Math.round(p * 100),
+  }
+}

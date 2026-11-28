@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import ScrollToTopButton from '@/components/ScrollToTopButton'
 import MermaidClientWrapper from './MermaidClientWrapper'
-import { extractHeadings, numberHeadings } from '@/lib/toc'
+import { estimateReadingMinutes, extractHeadings, numberHeadings } from '@/lib/toc'
 import { TocBar, TocSidebar } from '@/components/toc/ArticleToc'
 
 const ARTICLE_ID = 'article-body'
@@ -24,13 +24,18 @@ export default async function BlogPostPage(props: any) {
     <div
       className={
         hasToc
-          ? 'mx-auto max-w-6xl px-4 py-10 xl:grid xl:grid-cols-[15rem_minmax(0,48rem)] xl:justify-center xl:gap-14'
+          ? 'mx-auto max-w-6xl px-4 py-10 xl:grid xl:grid-cols-[18rem_minmax(0,48rem)] xl:justify-center xl:gap-16'
           : 'max-w-3xl mx-auto py-10 px-4'
       }
     >
       {hasToc && (
         <aside className="hidden xl:block">
-          <TocSidebar headings={headings} articleId={ARTICLE_ID} />
+          <TocSidebar
+            headings={headings}
+            articleId={ARTICLE_ID}
+            title={post.title}
+            minutes={estimateReadingMinutes(post.contentHtml)}
+          />
         </aside>
       )}
       <div className="min-w-0">

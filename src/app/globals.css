@@ -102,3 +102,12 @@ body {
 .prose h3[id] {
   scroll-margin-top: 7.5rem;
 }
+
+/* claude.dev の記事に合わせ、記事本文の章見出し(h2)を等幅・大文字にする */
+#article-body h2 {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}

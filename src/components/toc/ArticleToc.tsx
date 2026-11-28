@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { TocHeading } from '@/lib/toc'
+import { blockBar, type TocHeading } from '@/lib/toc'
 
 type NumberedHeading = TocHeading & { number: string }
 
@@ -9,6 +9,9 @@ type Props = {
   headings: NumberedHeading[]
   /** 本文の要素の id。読み進み率の計算に使う */
   articleId: string
+  title?: string
+  /** 読了時間（分） */
+  minutes?: number
 }
 
 // ヘッダー(56px)＋上のバー分。この線を越えた見出しを「今読んでいる見出し」とみなす
@@ -61,95 +64,114 @@ function jumpTo(id: string) {
   history.replaceState(null, '', `#${encodeURIComponent(id)}`)
 }
 
-/** 画面の広いとき: 記事の左に貼りつく番号つき目次。左の線が読み進みに合わせて伸びる */
-export function TocSidebar({ headings, articleId }: Props) {
-  const { activeIndex, progress } = useReadingState(headings, articleId)
-  const navRef = useRef<HTMLElement>(null)
-  // 今読んでいる章の番号。小見出し(h3)はこの章のぶんだけ開いて見せる
-  const activeSection = activeIndex >= 0 ? headings[activeIndex].number : null
+/** 進み具合を ▓▓▓░░░ 13% のブロック文字で出す */
+function ProgressBlocks({ progress, testId }: { progress: number; testId: string }) {
+  const { filled, empty, percent } = blockBar(progress)
+  return (
+    <div
+      role="progressbar"
+      aria-label="読み進み"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      data-testid={testId}
+      data-progress={percent}
+      className="whitespace-nowrap font-mono text-[13px] leading-none tracking-[-0.04em]"
+    >
+      <span className="text-gray-100">{filled}</span>
+      <span className="text-gray-600">{empty}</span>
+      <span className="ml-2 tracking-normal text-gray-400">{percent}%</span>
+    </div>
+  )
+}
 
-  // 目次が長いとき、今の見出しが目次の枠の外に出ないよう追いかける
+/** 今の章の番号。h3 を読んでいるときも親の h2 の番号になる */
+function activeSectionOf(headings: NumberedHeading[], activeIndex: number) {
+  return activeIndex >= 0 ? headings[activeIndex].number : null
+}
+
+/** 目次の1行。claude.dev の TREE と同じく └ でつなぐ */
+function TreeItem({
+  heading,
+  isActive,
+  onJump,
+}: {
+  heading: NumberedHeading
+  isActive: boolean
+  onJump: (id: string) => void
+}) {
+  return (
+    <li className={heading.level === 3 ? 'pl-[18px]' : ''}>
+      <a
+        href={`#${heading.id}`}
+        title={heading.text}
+        onClick={(e) => {
+          e.preventDefault()
+          onJump(heading.id)
+        }}
+        aria-current={isActive ? 'location' : undefined}
+        className={`flex gap-2 py-[3px] font-mono text-[13px] leading-[18px] transition-colors ${
+          isActive ? 'text-gray-50' : 'text-gray-400 hover:text-gray-200'
+        }`}
+      >
+        <span aria-hidden className="shrink-0 text-gray-600">
+          └
+        </span>
+        <span className="truncate">{heading.text}</span>
+      </a>
+    </li>
+  )
+}
+
+function visibleTree(headings: NumberedHeading[], activeIndex: number) {
+  const section = activeSectionOf(headings, activeIndex)
+  // 小見出し(h3)は今の章のぶんだけ開く
+  return headings.map((h, i) => ({ h, i })).filter(({ h }) => h.level === 2 || h.number === section)
+}
+
+/** 画面の広いとき: 記事の左に貼りつく列（タイトル・TREE・進み具合・読了時間） */
+export function TocSidebar({ headings, articleId, title, minutes }: Props) {
+  const { activeIndex, progress } = useReadingState(headings, articleId)
+  const listRef = useRef<HTMLOListElement>(null)
+
+  // 目次が長いとき、今の見出しが枠の外に出ないよう追いかける
   useEffect(() => {
-    const nav = navRef.current
-    const link = nav?.querySelector<HTMLElement>('a[aria-current]')
-    if (!nav || !link) return
-    const navRect = nav.getBoundingClientRect()
-    const linkRect = link.getBoundingClientRect()
-    if (linkRect.top < navRect.top + 40 || linkRect.bottom > navRect.bottom - 40) {
-      nav.scrollTop += linkRect.top - navRect.top - navRect.height / 3
+    const list = listRef.current
+    const link = list?.querySelector<HTMLElement>('a[aria-current]')
+    if (!list || !link) return
+    const box = list.getBoundingClientRect()
+    const row = link.getBoundingClientRect()
+    if (row.top < box.top || row.bottom > box.bottom) {
+      list.scrollTop += row.top - box.top - box.height / 3
     }
   }, [activeIndex])
 
   return (
-    <nav
-      ref={navRef}
-      aria-label="目次"
-      className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2"
-    >
-      <p className="mb-3 font-mono text-xs uppercase tracking-widest text-gray-500">Contents</p>
-      <div className="relative pl-4">
-        {/* 読み進みの線（土台と、伸びる部分） */}
-        <span aria-hidden className="absolute left-0 top-0 h-full w-px bg-gray-800" />
-        <span
-          aria-hidden
-          data-testid="toc-progress"
-          className="absolute left-0 top-0 w-px bg-blue-400 transition-[height] duration-150 ease-out"
-          style={{ height: `${progress * 100}%` }}
-        />
-        <ol className="space-y-0.5">
-          {headings.map((h, i) => {
-            const isActive = i === activeIndex
-            const isRead = i < activeIndex
-            const inSection = h.number === activeSection
-            if (h.level === 3 && !inSection) return null
-            return (
-              <li key={h.id} className={h.level === 3 ? 'pl-7' : ''}>
-                <a
-                  href={`#${h.id}`}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    jumpTo(h.id)
-                  }}
-                  aria-current={isActive ? 'location' : undefined}
-                  className={`group flex gap-3 rounded py-1.5 text-[13px] leading-snug transition-colors ${
-                    isActive || (inSection && h.level === 2)
-                      ? 'text-white'
-                      : isRead
-                        ? 'text-gray-400 hover:text-gray-200'
-                        : 'text-gray-500 hover:text-gray-300'
-                  }`}
-                >
-                  {h.level === 2 && (
-                    <span
-                      className={`shrink-0 font-mono text-xs leading-5 ${
-                        inSection ? 'text-blue-400' : 'text-gray-600'
-                      }`}
-                    >
-                      {h.number}
-                    </span>
-                  )}
-                  <span className={h.level === 3 ? 'text-xs' : ''}>{h.text}</span>
-                </a>
-              </li>
-            )
-          })}
-        </ol>
+    <nav aria-label="目次" className="sticky top-20">
+      <p className="mb-6 text-[15px] font-medium leading-snug text-gray-50">{title}</p>
+      <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.08em] text-gray-500">Tree</p>
+      <ol ref={listRef} className="max-h-[50vh] overflow-y-auto pr-1">
+        {visibleTree(headings, activeIndex).map(({ h, i }) => (
+          <TreeItem key={h.id} heading={h} isActive={i === activeIndex} onJump={jumpTo} />
+        ))}
+      </ol>
+      <div className="mt-6">
+        <ProgressBlocks progress={progress} testId="toc-progress" />
       </div>
+      <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.08em] text-gray-500">
+        {minutes} min read
+      </p>
     </nav>
   )
 }
 
-/** 画面の狭いとき: ヘッダーの下に貼りつき、今の見出しを出すバー。押すと目次が開く */
+/** 画面の狭いとき: ヘッダーの下に貼りつき、今の章と進み具合を出すバー。押すと TREE が開く */
 export function TocBar({ headings, articleId }: Props) {
   const { activeIndex, progress } = useReadingState(headings, articleId)
   const [open, setOpen] = useState(false)
   const barRef = useRef<HTMLDivElement>(null)
-  const current = activeIndex >= 0 ? headings[activeIndex] : null
-  const currentSection = current
-    ? current.level === 2
-      ? current
-      : [...headings.slice(0, activeIndex + 1)].reverse().find((h) => h.level === 2)
-    : null
+  const section = activeSectionOf(headings, activeIndex)
+  const current = headings.find((h) => h.level === 2 && h.number === section) ?? null
 
   const close = useCallback(() => setOpen(false), [])
 
@@ -170,64 +192,48 @@ export function TocBar({ headings, articleId }: Props) {
   return (
     <div
       ref={barRef}
-      className="sticky top-14 z-40 -mx-4 mb-6 xl:hidden border-b border-gray-800 bg-black/90 backdrop-blur-sm"
+      className="sticky top-14 z-40 -mx-4 mb-6 border-b border-gray-800 bg-[#141413] xl:hidden"
     >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls="toc-bar-list"
-        className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm"
+        className="flex w-full flex-col gap-2 px-4 py-3 text-left"
       >
-        <span className="font-mono text-xs text-blue-400">
-          {currentSection ? currentSection.number : '--'}
+        <span className="flex w-full items-center gap-2 font-mono text-[13px]">
+          <span aria-hidden className="text-gray-600">
+            └
+          </span>
+          <span className="flex-1 truncate text-gray-100">{current ? current.text : 'Tree'}</span>
+          <svg
+            aria-hidden
+            className={`h-4 w-4 shrink-0 text-gray-500 transition-transform ${open ? 'rotate-180' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
         </span>
-        <span className="flex-1 truncate text-gray-200">
-          {currentSection ? currentSection.text : '目次'}
-        </span>
-        <svg
-          aria-hidden
-          className={`h-4 w-4 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        <ProgressBlocks progress={progress} testId="toc-bar-progress" />
       </button>
-      {/* 読み進みの線（バーの下端で横に伸びる） */}
-      <span
-        aria-hidden
-        data-testid="toc-bar-progress"
-        className="absolute bottom-0 left-0 h-0.5 bg-blue-400 transition-[width] duration-150 ease-out"
-        style={{ width: `${progress * 100}%` }}
-      />
       {open && (
         <ol
           id="toc-bar-list"
-          className="absolute left-0 right-0 top-full max-h-[60vh] overflow-y-auto border-y border-gray-800 bg-black px-4 py-2 shadow-lg"
+          className="absolute left-0 right-0 top-full max-h-[60vh] overflow-y-auto border-y border-gray-800 bg-[#141413] px-4 py-3 shadow-lg"
         >
-          {headings
-            .filter((h) => h.level === 2)
-            .map((h) => (
-              <li key={h.id}>
-                <a
-                  href={`#${h.id}`}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    close()
-                    jumpTo(h.id)
-                  }}
-                  aria-current={currentSection?.id === h.id ? 'location' : undefined}
-                  className={`flex gap-3 border-b border-gray-900 py-2.5 text-sm last:border-0 ${
-                    currentSection?.id === h.id ? 'text-white' : 'text-gray-400'
-                  }`}
-                >
-                  <span className="font-mono text-xs leading-5 text-gray-600">{h.number}</span>
-                  <span>{h.text}</span>
-                </a>
-              </li>
-            ))}
+          {visibleTree(headings, activeIndex).map(({ h, i }) => (
+            <TreeItem
+              key={h.id}
+              heading={h}
+              isActive={i === activeIndex}
+              onJump={(id) => {
+                close()
+                jumpTo(id)
+              }}
+            />
+          ))}
         </ol>
       )}
     </div>
