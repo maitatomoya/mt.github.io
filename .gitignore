@@ -45,9 +45,6 @@ yarn-error.log*
 # 読書PDF（ローカルのみ）
 /books-pdf/
 
-# vercel
-.vercel
-
 # cloudflare (wranglerのローカルキャッシュ)
 .wrangler
 
