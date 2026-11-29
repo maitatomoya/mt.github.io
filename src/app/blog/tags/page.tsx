@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { getAllTags } from '@/lib/posts'
+import { buildPageMetadata } from '@/lib/metadata'
 
-export const metadata = {
-  title: 'タグ一覧 - Maita Tomoya Dev IO',
+export const metadata = buildPageMetadata({
+  path: '/blog/tags/',
+  title: 'タグ一覧',
   description: '技術ブログのタグ一覧ページ',
-}
+})
 
 export default function TagsPage() {
   const tags = getAllTags()

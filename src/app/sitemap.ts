@@ -4,8 +4,7 @@ export const dynamic = 'force-static'
 import { MetadataRoute } from 'next'
 import { getSortedPostsData, getAllTags } from '@/lib/posts'
 import { getAllDailyDates } from '@/lib/daily'
-
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://mt-dev-io.pages.dev'
+import { BASE_URL } from '@/lib/metadata'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getSortedPostsData()
