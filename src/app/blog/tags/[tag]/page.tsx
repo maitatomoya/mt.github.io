@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getAllTags, getPostsByTag } from '@/lib/posts'
 import { notFound } from 'next/navigation'
+import { buildPageMetadata } from '@/lib/metadata'
 
 interface PageProps {
   params: Promise<{ tag: string }>
@@ -16,9 +17,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps) {
   const { tag } = await params
   const decodedTag = decodeURIComponent(tag)
-  return {
-    title: `${decodedTag} の記事一覧 - Maita Tomoya Dev IO`,
-  }
+  return buildPageMetadata({
+    path: `/blog/tags/${encodeURIComponent(decodedTag)}/`,
+    title: `${decodedTag} の記事一覧`,
+  })
 }
 
 export default async function TagPage({ params }: PageProps) {

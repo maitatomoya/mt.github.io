@@ -1,4 +1,6 @@
+import type { Metadata } from 'next'
 import { getAllPostSlugs, getPostData } from '@/lib/posts'
+import { buildPageMetadata } from '@/lib/metadata'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import ScrollToTopButton from '@/components/ScrollToTopButton'
@@ -78,6 +80,18 @@ export default async function BlogPostPage(props: any) {
       </div>
     </div>
   )
+}
+
+export async function generateMetadata(props: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await props.params
+  const post = await getPostData(slug).catch(() => null)
+  return buildPageMetadata({
+    path: `/blog/${slug}/`,
+    title: post?.title,
+    type: 'article',
+  })
 }
 
 export async function generateStaticParams() {

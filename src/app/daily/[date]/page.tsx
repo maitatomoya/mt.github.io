@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getAllDailyDates, getDailyPostData } from '@/lib/daily'
+import { buildPageMetadata } from '@/lib/metadata'
 
 interface PageProps {
   params: Promise<{ date: string }>
@@ -14,9 +15,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { date } = await params
-  return {
-    title: `${date} トレンド情報収集`,
-  }
+  return buildPageMetadata({ path: `/daily/${date}/`, title: `${date} トレンド情報収集` })
 }
 
 export default async function DailyPostPage({ params }: PageProps) {

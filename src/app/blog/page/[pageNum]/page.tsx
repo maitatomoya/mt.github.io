@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getPostsWithPagination, getTotalPages } from '@/lib/posts'
 import Pagination from '@/components/Pagination'
+import { buildPageMetadata } from '@/lib/metadata'
 
 /**
  * 静的パスの生成
@@ -19,6 +20,11 @@ export async function generateStaticParams() {
 
 interface PageProps {
   params: Promise<{ pageNum: string }>
+}
+
+export async function generateMetadata({ params }: PageProps) {
+  const { pageNum } = await params
+  return buildPageMetadata({ path: `/blog/page/${pageNum}/`, title: `記事一覧 ${pageNum}ページ目` })
 }
 
 /**

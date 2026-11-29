@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
+import { BASE_URL } from '@/lib/metadata'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -14,8 +15,6 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://mt-dev-io.pages.dev'
-
 export const metadata: Metadata = {
   title: {
     default: 'Maita Tomoya Dev IO',
@@ -26,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Maita Tomoya Dev IO',
     description: '技術記事や学習記録を掲載しています。',
-    url: BASE_URL,
+    // og:url は各ページで自分のURLを入れる。ここで入れると全ページがトップを指してしまう
     siteName: 'Maita Tomoya Dev IO',
     locale: 'ja_JP',
     type: 'website',

@@ -1,6 +1,9 @@
 import { getSortedPostsData } from '@/lib/posts'
+import { buildPageMetadata } from '@/lib/metadata'
 import HomeTabs from '@/components/HomeTabs'
 import SearchBox from '@/components/SearchBox'
+
+export const metadata = buildPageMetadata({ path: '/' })
 
 export default function Home() {
   const posts = getSortedPostsData()
