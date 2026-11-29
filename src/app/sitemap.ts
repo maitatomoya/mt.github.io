@@ -5,6 +5,7 @@ import { MetadataRoute } from 'next'
 import { getSortedPostsData, getAllTags } from '@/lib/posts'
 import { getAllDailyDates } from '@/lib/daily'
 import { BASE_URL } from '@/lib/metadata'
+import { tagPath } from '@/lib/tags'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getSortedPostsData()
@@ -18,7 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }))
 
   const tagEntries: MetadataRoute.Sitemap = tags.map(({ tag }) => ({
-    url: `${BASE_URL}/blog/tags/${encodeURIComponent(tag)}/`,
+    url: `${BASE_URL}${tagPath(tag)}`,
     changeFrequency: 'weekly',
     priority: 0.5,
   }))

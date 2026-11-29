@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getAllTags, getPostsByTag } from '@/lib/posts'
 import { notFound } from 'next/navigation'
 import { buildPageMetadata } from '@/lib/metadata'
+import { findTagBySlug, tagPath, tagToSlug } from '@/lib/tags'
 
 interface PageProps {
   params: Promise<{ tag: string }>
@@ -9,23 +10,26 @@ interface PageProps {
 
 export async function generateStaticParams() {
   const tags = getAllTags()
-  // タグ名はそのまま渡す。ここで encodeURIComponent すると Next.js 側の変換と二重になり、
+  // スラッグはエンコードせずに渡す。ここで encodeURIComponent すると Next.js 側の変換と二重になり、
   // 日本語などのタグのページが記事0件と判定されて404になる
-  return tags.map(({ tag }) => ({ tag }))
+  return tags.map(({ tag }) => ({ tag: tagToSlug(tag) }))
+}
+
+/** URLの値(エンコード済みのこともある)から元のタグ名を探す */
+function resolveTag(param: string): string | undefined {
+  const tags = getAllTags().map(({ tag }) => tag)
+  return findTagBySlug(tags, decodeURIComponent(param))
 }
 
 export async function generateMetadata({ params }: PageProps) {
-  const { tag } = await params
-  const decodedTag = decodeURIComponent(tag)
-  return buildPageMetadata({
-    path: `/blog/tags/${encodeURIComponent(decodedTag)}/`,
-    title: `${decodedTag} の記事一覧`,
-  })
+  const tag = resolveTag((await params).tag)
+  if (!tag) return {}
+  return buildPageMetadata({ path: tagPath(tag), title: `${tag} の記事一覧` })
 }
 
 export default async function TagPage({ params }: PageProps) {
-  const { tag } = await params
-  const decodedTag = decodeURIComponent(tag)
+  const decodedTag = resolveTag((await params).tag)
+  if (!decodedTag) notFound()
   const posts = getPostsByTag(decodedTag)
 
   if (posts.length === 0) {
@@ -67,7 +71,7 @@ export default async function TagPage({ params }: PageProps) {
                 {post.tags.map((t, index) => (
                   <Link
                     key={index}
-                    href={`/blog/tags/${encodeURIComponent(t)}`}
+                    href={tagPath(t)}
                     className={`px-2 py-0.5 rounded text-xs ${
                       t === decodedTag
                         ? 'bg-blue-900 text-blue-300'

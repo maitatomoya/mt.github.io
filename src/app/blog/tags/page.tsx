@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getAllTags } from '@/lib/posts'
 import { buildPageMetadata } from '@/lib/metadata'
+import { tagPath } from '@/lib/tags'
 
 export const metadata = buildPageMetadata({
   path: '/blog/tags/',
@@ -19,7 +20,7 @@ export default function TagsPage() {
         {tags.map(({ tag, count }) => (
           <Link
             key={tag}
-            href={`/blog/tags/${encodeURIComponent(tag)}`}
+            href={tagPath(tag)}
             className="px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm hover:border-blue-500 hover:text-blue-400 transition-colors"
           >
             {tag}
