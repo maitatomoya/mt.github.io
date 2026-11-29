@@ -9,9 +9,9 @@ interface PageProps {
 
 export async function generateStaticParams() {
   const tags = getAllTags()
-  return tags.map(({ tag }) => ({
-    tag: encodeURIComponent(tag),
-  }))
+  // タグ名はそのまま渡す。ここで encodeURIComponent すると Next.js 側の変換と二重になり、
+  // 日本語などのタグのページが記事0件と判定されて404になる
+  return tags.map(({ tag }) => ({ tag }))
 }
 
 export async function generateMetadata({ params }: PageProps) {
